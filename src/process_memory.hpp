@@ -12,8 +12,9 @@ std::string wide_to_utf8(const std::wstring& text);
 std::wstring executable_dir();
 std::wstring executable_path();
 
-// SE_DEBUG_NAME is optional for a same-user, same-integrity game. It is tried
-// first and its result (including ERROR_NOT_ALL_ASSIGNED=1300) is logged.
+// Administrator context is mandatory for supported use. SE_DEBUG_NAME is tried
+// first, best-effort, to inspect processes owned by other elevated accounts;
+// its result (including ERROR_NOT_ALL_ASSIGNED=1300) is logged.
 bool enable_debug_privilege(DWORD& last_error);
 
 // Finds the Steam build by executable name, never by a hardcoded PID.

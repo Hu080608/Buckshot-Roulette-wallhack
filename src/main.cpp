@@ -37,7 +37,15 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     // Logging lives beside the executable, never in the game folder.
     br::init_log_file();
     BR_INFO("Buckshot Radar v1.1.2 starting. Native x64 read-only overlay; target Steam v2.2.0.6 single-player and multiplayer host.");
-    if (!elevated()) BR_WARN("Not elevated. Attach may fail if the game runs at a higher integrity level.");
+    if (!elevated()) {
+        BR_ERROR("Administrator privileges are required. Exiting. Restart by right-clicking BuckshotRadar.exe and choosing 'Run as administrator'.");
+        MessageBoxW(nullptr,
+                    L"Buckshot Radar 必须以管理员身份运行。\n\n请退出本程序，右键 BuckshotRadar.exe 并选择“以管理员身份运行”。",
+                    L"Buckshot Radar", MB_OK | MB_ICONERROR);
+        br::close_log();
+        return 5;
+    }
+    BR_INFO("Elevation check passed: running as Administrator.");
 
     // One process owns Ctrl+Q. Without this guard a second copy reports Win32=1409
     // and the user cannot tell which hidden instance is still running.

@@ -41,7 +41,7 @@ bool is_drag_zone(POINT client) {
 const wchar_t* displayText(FeedStatus s) {
     switch (s) {
         case FeedStatus::WaitingForGame: return L"等待游戏";
-        case FeedStatus::Denied: return L"权限不足";
+        case FeedStatus::Denied: return L"需要管理员";
         case FeedStatus::Searching: return L"正在定位弹匣";
         case FeedStatus::Ready: return L"已同步";
         case FeedStatus::Empty: return L"等待下一轮";
@@ -330,7 +330,7 @@ void Overlay::paint() {
     if (st == FeedStatus::Ready) pill = L"实时";
     else if (st == FeedStatus::Searching) pill = L"扫描";
     else if (st == FeedStatus::Empty) pill = L"待装填";
-    else if (st == FeedStatus::Denied) pill = L"需权限";
+    else if (st == FeedStatus::Denied) pill = L"需管理员";
     const float pillW = 82.0f;
     const float pillX = kCanvasW - kPanelX - 24 - pillW;
     fillRound(g, pillX, 33, pillW, 27, 13.5f, tint(accent, 28));
@@ -410,7 +410,7 @@ void Overlay::paint() {
         if (st == FeedStatus::Searching) info = L"正在扫描候选队列；地址或识别有歧义时宁可不显示，也不展示猜测顺序。";
         else if (st == FeedStatus::Empty) info = L"上一弹匣已清空。等待新回合装填后自动重新定位与解析。";
         else if (st == FeedStatus::WaitingForGame) info = L"启动游戏后会自动附加到进程并开始扫描；按 Ctrl+Q 可随时隐藏面板。";
-        else if (st == FeedStatus::Denied) info = L"无法打开游戏进程。请以相同权限级别运行，并查看 logs 目录内的诊断日志。";
+        else if (st == FeedStatus::Denied) info = L"必须以管理员身份运行。请退出后右键本程序选择“以管理员身份运行”，仍失败请查看 logs 目录内的诊断日志。";
         Gdiplus::StringFormat wrap;
         Gdiplus::SolidBrush infoBrush(muted);
         g.DrawString(info, -1, &small, Gdiplus::RectF(static_cast<float>(kContentX), static_cast<float>(orderTitleY + 29),

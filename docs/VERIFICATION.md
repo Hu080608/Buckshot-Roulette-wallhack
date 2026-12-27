@@ -1,59 +1,65 @@
 # v1.1.2 验证记录与边界
 
-日期：2026-12-27；目标 Steam《Buckshot Roulette》v2.2.0.6 x64 / Godot 4.1.1。测试通过原生只读工具与合成单测；游戏操作用桌面输入，未向游戏写内存、未改安装文件。下文所有地址、引用计数都是特定进程的运行期观测值，仅作证据，不是程序常量。
+本文档只记录 **v1.1.2** 当前实现。历史版本的实现细节见 [CHANGELOG.md](../CHANGELOG.md)，不作为当前验收依据。
 
-## 1. 用户问题与根因
+## 1. 验证目标
 
-反馈：**单人最后一枚识别有问题；本轮只有两颗子弹时识别也有问题**；此前还反馈过显示成“装填前展示顺序”，按刷新也无法恢复。
+1. 在真实《Buckshot Rotlette》Steam 单人模式中，从装填完成到每一次击发，正确显示真实剩余顺序，直到最后一枚、清空和自动重装。
+2. 特别验证用户反馈的两类失败：**最后一枚识别错误**、**本轮只有两枚时识别错误**，以及刷新后误回退到“装填前展示的蓝图顺序”。
+3. 确认定位与刷新没有写游戏内存、没有注入；确定性单元测试覆盖同长度、低地址与歧义情况。
 
-根因在研发取证中复现并确认：
+> 🔐 **前置权限**：所有实机运行均须以管理员身份启动 `BuckshotRadar.exe`。最终版在主程序加入管理员令牌自检：非管理员弹窗提示后退���；探针也必须在管理员终端运行。
 
-- `ShellSpawner.SpawnShells` 的 `tempSequence` 是洗牌前/蓝图副本，`sequenceArray` 才是真正被消耗的队列，`seq = sequenceArray` 使真队列被两个 Array 变量共享。底层 `ArrayPrivate` 是引用计数对象，`CowData` 是可变元素向量。
-- 旧 v1.1.0/v1.1.1 的 `choose_single_player_queue` **没有真正确认 ArrayPrivate 身份**：同长度时猜“地址较高者为真队列”，数组变短后猜唯一短者。堆分配在换轮/搬迁后会重用块并反转地址高低；于是少数轮廓中选了蓝图，之后刷新只是重跑同一个启发式，继续错。
-- v1.1.2 只读扫描内存里的 `ArrayPrivate` 包装（Godot 4.1.1）：`+0` 强引用计数、`+16` 指向该 CowData 元素的指针、`+24` read_only 必须为空、`+32` typed.type=4。一次全扫先找合法 backed ArrayRun，再第二遍切块并行查找指向这些元素的强引用 owner。
-- `shared seq` 使真实 `sequenceArray` 的包装 `refs=2`，临时蓝图只有 `refs=1`。选择函数只接受唯一一个 `array_refs>=2` 的候选；同一轮内即便真数组搬到较低地址、甚至与蓝图等长/同内容，仍按所有权选对。没有已确认的唯一 owner 就保持搜索状态，不回落旧启发式、不显示猜测顺序。
+## 2. 根因与修复
 
-## 2. 最终产物和测试
+单人 `ShellSpawner` 在装填时先生成临时数组 `tempSequence`（蓝图），再复制成实际被击发的 `sequenceArray` 并做最终洗牌。两个数组都是合法的 `Array[String]`，只凭模式或长度无法区分“真队列”和“装填前展示”。
 
-- 最终 GUI 为 x64 原生静态构建，日志版本 `v1.1.2`；`bin\BuckshotRadar.exe` SHA256 `5E1B13C10A3EC2F180E59840603786F33C4EBD9381C7637259DD1525F35141A4`。
-- `g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Isrc tests\sequence_tests.cpp src\sequence.cpp` 重编译并通过，输出 `sequence_tests: all checks passed`。测试源在 `tests\sequence_tests.cpp`，发布用 exe 同源。
-- 新回归覆盖：低地址真实队列 `refs=2` 胜过高地址蓝图；残留弱 owner 不抢；空弹搬迁后真实队列变为更低地址且 `ArrayPrivate+16` 同步时更新仍认对；同长/同内容也按强引用而非长度内容；无包装返回未知；错误 typed=28 不认可；两个 `refs=2` 歧义返回未知；旧 rc=0 假尾、CowData 逻辑长度与释放检测保持。
-- 旧的多发/短匣/搬移/空仓合成回归及只读安全性保留。未引入注入、写游戏内存、网络或自启动。
+- **旧问题**：在二者同长度时凭堆地址猜测；Godot 重新分配内存后，真队列可能位于更低的地址，于是会选中蓝图。打掉一枚后真队列搬移，最后单枚或两枚剩余更容易被误判；刷新重复同一错误逻辑，无法恢复。
+- **v1.1.2 规则**：检查候选元素的 `ArrayPrivate` 包装和指向它的有效强引用。稳定后 `sequenceArray` 同时被成员和 `seq` 别名持有，实测 `array_refs=2`；蓝图只有 `array_refs=1`。**单人模式仅在恰好一个候选项为 `refs>=2` 且满足结构校验时发布它**；同长、内容不同或地址反转均不参与选择。没有唯一证据时保持搜索，绝不退回猜测。
 
-## 3. 最终版真实单人对局观测
+## 3. 最终引擎真实单人观测
 
-证据分两个原始文件，均只摘录最终 v1.1.2 运行：`docs/evidence/v112_probe_trace.txt`（开火前原生探针 stdout + 同一局 GUI 日志）、`docs/evidence/v112_live_log.txt`（GUI 实机日志 15 行）。
+证据文件：
 
-| 时刻与动作 | 最终版观测（原日志节选） | 解释 |
-|---|---|---|
-| 22:56:07 装填完成后、开火前 | `tracking 0x1FF50D021A0 cow_rc=1 array_refs=2 array_private=0x1FF11C525E0 size=3 pattern=BLB | blueprint 0x1FF50CFCD40 pattern=LBB array_refs=1 scan_s=1.698015` | 3 发真队列是洗牌结果的 `BLB`，不是蓝图的 `LBB`；探针 stdout rev2 `ready ... BLB` |
-| 之后向自己打一枪（首枚 B，空弹） | `backing vector relocated after consuming blank`；重新定位 `tracking 0x1FF7FC26FC0 ... array_refs=2 ... size=2 pattern=LB` | 剩两枚 `LB` 仍按 owner 认对；空弹保留回合 |
-| 22:59:44 GUI 启动连接 | `Buckshot Radar v1.1.2 starting`，`Attached read-only to PID 12408`；22:59:49 `tracking 0x1FF7FC26FC0 ... array_refs=2 ... pattern=LB` | 两枚轮廓正确；同轮蓝图仍 `LBB refs=1` |
-| 23:03:40–45 实际点击面板底部“刷新” | `Manual refresh button clicked` → `accepted; starting a fresh full scan now` → `tracking 0x1FF7FC26FC0 ... array_refs=2 ... pattern=LB | blueprint 0x1FF50CFCD40 ... refs=1 scan_s=1.711512` | 真刷新，不是只重绘；缓存丢弃重扫后仍认对 owner，不跳蓝图 |
-| 向庄家开一枪（LB 的 L，实弹） | `relocated after consuming live` → `tracking 0x1FF4B70F7B0 ... array_refs=2 ... size=1 pattern=B | blueprint ... LBB refs=1 scan_s=1.766433` | 最后一枚 B 被正确识别；它搬到了低于蓝图的地址仍认对 |
-| 最后一枚消耗后 | `queue consumed/released at 0x1FF4B70F7B0 (last order=B); clearing display and watching blueprint.` → `idle watch: polling ShellSpawner blueprint` | 清空显示，不保留最后一枚过期数据；开始等新装填 |
-| 23:04:20 自动重装触发 | `ShellSpawner array changed; rescanning for newly loaded shells.` | 通过蓝本变化检测下一批 |
-| 23:04:29 关键反例：新一批初始 | `tracking 0x1FF50CFCD40 cow_rc=1 array_refs=2 array_private=0x1FF0DDBDBE0 size=5 pattern=BLLLB | blueprint 0x1FF50D00940 pattern=LLLBB array_refs=1 scan_s=1.722741` | **同长 5；真队列在较低地址 `0x1FF50CFCD40`，蓝图在较高 `0x1FF50D00940`。旧“同长取高地址”必然把 `LLLBB` 当真实；新版按 refs=2 正确选 `BLLLB`。**
-| 23:05:05 在这批向自己打首枪（B 空弹） | `sequence changed at 0x1FF50CFCD40: BLLLB -> LLLB; next=live` | 初显 `BLLLB` 首枚确为空弹；消耗后剩 `LLLB`（实、实、实、空），首显更新正确。同时证明不是把旧蓝图 `LBB` 或新蓝图 `LLLBB` 作答案。 |
+- `docs/evidence/v112_probe_trace.txt`：开火前探针 stdout 与同一局 GUI/引擎日志片段。
+- `docs/evidence/v112_live_log.txt`：GUI 实机日志（15 行）。
 
-> 注：表中“同长/地址反转”的地址以原始日志 `0x1FF50CFCD40` 与 `0x1FF50D00940` 为准。单次结果证明这个具体失败类型在 v1.1.2 被消除；它依赖强引用不变量，不是针对这局地址写的特例。
+下表全部来自最终 v1.1.2 读取逻辑的真实运行；`L`=live 实弹，`B`=blank 空弹，模式字符串从左到右是击发顺序。
 
-`v112_live_log.txt` 中 22:59:49 那一行是已消耗一枚后 GUI 首次连接，所以列为 `LB`；开火前的 `BLB refs=2` 来自更早的最终探针 stdout/同源引擎日志，现保存在 `v112_probe_trace.txt`，两者不矛盾。
+| 步骤 | 只读观测（真队列） | 同一时刻的蓝图 | 游戏/界面结果 |
+|---|---|---|---|
+| 初始装填完成 | `BLB`，`array_refs=2`，`array_private=0x1FF11C525E0`，`@0x1FF50D021A0` | `LBB`，`array_refs=1` | 探针 `ready ... BLB`；真实 3 发 |
+| 向自己打一枪（首枚 B 空弹） | 旧头失效，自动重扫；`LB @0x1FF7FC26FC0`，`array_refs=2` | `LBB`，`refs=1` | 空弹后剩两枚 `LB`，仍正确；空弹保留回合 |
+| 界面运行中实际点击“刷新” | `Manual refresh ... accepted`；重扫 `scan_s=1.711512`，仍选 `LB refs=2` | 未变 | 刷新没有跳回蓝图 |
+| 向庄家发射（LB 的 L 实弹） | 旧头失效；`B @0x1FF4B70F7B0`，`array_refs=2`，已低于蓝图地址 | `LBB`，`refs=1` | 最后一枚 `B` 识别正确；打空后旧显示清空、等待下一轮 |
+| 新一轮装填完成（关键反例） | `BLLLB @0x1FF50CFCD40`，`array_refs=2`，`array_private=0x1FF0DDBDBE0` | `LLLBB @0x1FF50D00940`，`refs=1` | **同长度 5；真队列地址更低仍被正确选中** |
+| 对真实队列向自己打第一枪（B 空弹） | 原址更新 `BLLLB → LLLB; next=live` | 蓝图保持 `LLLBB` | 面板应显示剩余 4 发：`实弹、实弹、实弹、空弹`，即 [主图](../README.md) |
+| 最终重新编译后的非管理员负向测试 | 在开始读取前弹出 `#32770` 对话框 | — | 对话框标题 `Buckshot Radar`，提示“必须以管理员身份运行”；关闭提示后退出码 **5**，日志随后为 `[ERROR] Administrator privileges are required. Exiting...`，没有任何等待游戏/读取线程日志。截图见 `docs/evidence/v112_admin_gate_required.png` |
 
-## 4. 历史回归与界面
+关键点：在自动重装的那一批中，**真队列 `BLLLB` 与装填蓝图 `LLLBB` 长度相同，而真队列地址更低**。旧启发式选高地址会报错；最终版仅凭所有权计数选中真队列，随后真实空弹验证其首枚为 `B`，消耗后剩 `LLLB`，与面板逐发一致。这覆盖了用户报告的最后一枚/两枚问题所共享的根因，而不是针对该局地址的硬编码。
 
-- v1.1.0 曾用旧算法跑过真实一批 `BLB→LB→B→空→自动重装 BBLLL→BLLL`，三发逐发可核验，证明 CowData 长度与搬移重扫链路有效；其选队列启发式已被 v1.1.2 淘汰，旧文件 `v110_native_*` 仅作历史记录，不再作为身份算法依据。
-- v1.1.1 全局 `Ctrl+Q` 实测记录仍在下面保留；v1.1.2 没改热键、拖动、点击穿透、刷新触发、默认可见等界面行为。主界面宣传图已更新为 v1.1.2 实机单人截图 [v112_live_overlay.png](evidence/v112_live_overlay.png)（首枚空弹消耗后实时显示剩余四发 `LLLB`）。
-- v1.0.4 多人房主功能（AOB/堆扫描、唯一洗牌队列、最后单枚、刷新、拖动、热键、连续7发、自动重装）代码路径保留；v1.1.x 改动单人解码/选择后仅跑公共回归，未重做新的真人多人对局。多人主机目标与客户端限制不变。
+## 4. 自动化检查
 
-## 5. v1.1.1 — Ctrl+Q 热键实测（历史）
+单元测试：`bin\sequence_tests.exe`，输出 `sequence_tests: all checks passed`。主要断言：
 
-- 独立验收实例完整加载后，日志确认默认可见、`Global hotkey registered: Ctrl+Q`。
-- Windows 系统按键事件实测：单独 Q 可见时不隐藏；Ctrl+Q 后 `Overlay hidden by Ctrl+Q.`；隐藏时单独 Q 不显示；再次 Ctrl+Q 后 `Overlay shown by Ctrl+Q.`；扫描期间普通 Q 无 toggle 日志。
-- 未添加自启动；仍为显式手动启动。
+- 字符串 Variant 解析、UTF-32LE `"live"` / `"blank"` 和白名单，未知字符串不猜测。
+- CowData 头校验、按逻辑长度截断残留元素；失效头不算候选。
+- ArrayPrivate 校验与引用计数：真实队列即使地址比蓝图低、内容相同或不同、仍为同长度，也按唯一 `array_refs>=2` 选中。
+- 拒绝无包装、错误 typed、强引用计数异常、残留包装、两个候选同为高引用的歧义；失败时返回搜索而不是蓝图。
 
-## 6. 不能声称的部分
+实测环境中全量只读扫描约 **1.7–1.8 秒**（约 1.5–1.8 GB 私有区、最多 8 线程两遍），稳定跟踪每 **50 ms** 只读真队列头与少量元素；未做仪表级 FPS 测量。
 
-1. **不是穷尽实机统计**。本次 v1.1.2 真机核验了初始 owner 选择、手工刷新、空弹/实弹搬移、最后单枚、清空、自动重装、同长低地址反例及下一枪增量；没有连续多局 100% 成功率统计，也没有对逆变器改首弹、所有随机排列、1/2发初始轮逐一实机测试。这些由同一身份不变量/CowData 长度和合成回归覆盖。
-2. **无仪表级 FPS/帧时间**。稳定跟踪每 50 ms 读几十字节；定位或刷新是全扫，本机实测约 1.7–1.8 s 两遍只读多线程，明显比旧版快，但未测帧率。没有观察到最终跑测时游戏崩溃；有限的调试输入过程不能代表全部硬件。
-3. **仅目标版本/角色**。单人本地、多人房主；普通多人客户端没有真值，不读包不注入不绕过反作弊。Game/Godot 更新后布局变化属于不支持范围，校验失败保持等待，详见 [RISKS.md](RISKS.md)。
+最终已重新编译并复制到 `bin\` 的主程序 SHA-256 为 `7DF1E4BD9BCABECE4E9A10C9EAE1100B9E2EEBC165774273A977C96D133CF7E0`，探针为 `6759AD06575317EDA7E3632BF536799DED982F81AC37D9FD3BEB08A77534886C`，测试为 `B5293CC12A7DBA7A30E4F80B3AC9B12F703162AA602FA85D5DF9C67F9B0EC666`。最终单元测试与上述非管理员拦截均重新执行。权限正路径沿用先前以管理员上下文的真实单人观测；最后一轮文档重建环境本身没有管理员令牌，因此没有重复触发管理员读取流程。
+
+## 5. 明确没有验证的部分
+
+- 未做长期多局统计或所有随机种子、所有道具（如逆变器对首枚的修改）的逐项实机覆盖；由统一的所有权规则、长度校验及合成测试保证泛化，但不能宣传“所有场景 100% 实机验收”。
+- 未在真实多人公开房主局重复全流程；多人路径沿用已实测的只读定位与更新逻辑，最终版重点回归单人缺陷。普通客户端不支持，也不声称支持。
+- 未做专业帧率示波器测试、反检测效果测试或跨版本兼容测试。
+- 只测试 Steam x64 `v2.2.0.6`；游戏更新导致结构变化时应停用并重新验证。
+
+## 6. 复现建议
+
+1. 使用管理员终端运行 `bin\radar_probe.exe --pid <PID> --seconds 30`，仅观察 stdout 状态；或右键以管理员身份运行 `bin\BuckshotRadar.exe` 并查看 `bin\logs\BuckshotRadar.log`。
+2. 在单人首轮装填动画与最终洗牌完成后观察 `array_refs=2` 的真队列及 `array_refs=1` 的蓝图；开火后看搬移、清空、自动重装日志。
+3. 风险、权限要求与排障见 [RISKS.md](RISKS.md)；版本变化见 [CHANGELOG.md](../CHANGELOG.md)。

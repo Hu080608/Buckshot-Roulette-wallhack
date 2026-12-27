@@ -2,192 +2,162 @@
 
 ### 在轮盘扣下扳机之前，先看清下一发。
 
-Steam 版《恶魔轮盘》（Buckshot Roulette）的 **C++17 原生、只读外部内存**弹序覆盖层
+Steam 版《恶魔轮盘》（Buckshot Roulette）的 **C++17 原生、只读外部内存**弹序覆盖层。
 
 ![version](https://img.shields.io/badge/version-v1.1.2-f97316)
 ![platform](https://img.shields.io/badge/Windows-x64-3b82f6)
-![language](https://img.shields.io/badge/C%2B%2B-17-00599c)
-![read--only](https://img.shields.io/badge/memory-read--only-22c55e)
+![C++](https://img.shields.io/badge/C%2B%2B-17-00599c)
+![read-only](https://img.shields.io/badge/memory-read--only-22c55e)
 ![startup](https://img.shields.io/badge/autostart-none-64748b)
 
-[⬇️ 下载最新版](../../releases/latest) · [🚀 快速上手](#2-直接使用) · [🧠 技术原理](#3-单人模式定位原理v110-新) · [🧪 实机验证](docs/VERIFICATION.md) · [⚠️ 使用边界](docs/RISKS.md)
+> 🔐 **权限要求：必须以管理员身份运行。** 请右键 `BuckshotRadar.exe`，选择 **“以管理员身份运行”** 并确认 UAC。非管理员启动会被程序拒绝并提示退出。详见[使用说明](#-使用说明)。
 
-![Buckshot Radar 实机单人模式弹序面板：剩余四发，实弹、实弹、实弹、空弹](docs/evidence/v112_live_overlay.png)
+[⬇️ 最新 Release](https://github.com/Hu080608/Buckshot-Roulette-wallhack/releases/latest) · [🧪 实机验证](docs/VERIFICATION.md) · [⚠️ 风险与边界](docs/RISKS.md) · [📣 宣传素材](docs/PROMOTION.md)
 
-> **它是什么？** 一个不抢焦点的透明置顶面板：实时把这一轮真实的击发顺序画出来，下一发、剩余每一发和弹匣余量一眼可见。按一次 `Ctrl+Q` 隐藏，再按一次恢复；按住标题拖动到顺眼的位置即可。
->
-> *图为 v1.1.2 实机单人模式：识别并消耗首枚空弹后，面板自动刷新为剩余四发 `LLLB`（实弹、实弹、实弹、空弹）。读取结果与实际开火逐发对照，证据见[验证记录](docs/VERIFICATION.md)。*
+![Buckshot Radar 实机弹序面板：剩余四发，实弹、实弹、实弹、空弹](docs/evidence/v112_live_overlay.png)
 
-### ✨ 为什么值得用？
+*实机单人模式：消耗首枚空弹后，面板自动刷新为剩余四发 `LLLB`——实弹、实弹、实弹、空弹。*
 
-| | 亮点 | 说明 |
-|---|---|---|
-| 🧠 | **读的是真队列，不是猜谜** | v1.1.2 按 Godot `ArrayPrivate` 强引用归属区分真实 `sequenceArray` 与装填前的蓝图；即使两者同长、同内容或堆地址高低反转，也不会认错。 |
-| 🔄 | **弹壳减少，面板同步减少** | 空弹、实弹、最后单枚、弹匣清空、自动重装都会重新核对；旧地址失效自动重扫，不把过期顺序留在屏幕上。 |
-| 🎯 | **单人与多人房主都能看** | 单人读取 `ShellSpawner.sequenceArray`，多人房主读取字典的 `sequence_in_shotgun` 真值；自动识别模式，无需配置偏移或进程号。 |
-| 🪶 | **原生轻量 C++17** | Win32 + GDI+ + PSAPI，静态链接，无第三方运行库；稳定跟踪每 50 ms 只读几十字节，不注入、不 Hook。 |
-| 🪟 | **专注游戏体验的 Overlay** | 默认可见、`Ctrl+Q` 全局显隐、标题栏拖动、正文鼠标穿透、不抢键盘焦点；还带一个可随手点击的“刷新”。 |
-| 🧯 | **定位失败宁可不显示** | 权限不足、版本不匹配、装填未完成或归属有歧义只显示等待/搜索并写诊断日志，不会把未知内存硬解释为实弹/空弹。 |
-| 🔍 | **可复现的验证证据** | 仓库保留只读引擎、探针、单元测试、实机逐发日志和复现步骤——包括本轮修复命中的真实同长低地址反例。 |
+## ✨ 亮点与优势
 
-> **v1.1.2 修复重点**：旧版在少数轮次把“装填前展示顺序”当成实际弹序，最后一枚、两枚短弹匣或刷新时都可能中招。新版改为核对强引用计数（真队列实测 `array_refs=2`，蓝图 `array_refs=1`），不再按长度或堆地址猜。详细根因与真机对照见[验证记录](docs/VERIFICATION.md)。
+- **🎯 看清真实击发顺序**：高亮“下一发”，用实弹暖红、空弹冰蓝逐发显示剩余弹匣，弹匣余量与当前第几发一目了然。
+- **🧠 不靠长度或地址猜身份**：核对 Godot `ArrayPrivate` 的强引用归属，选中被真实消耗的队列，而不是装填前的展示蓝图。即使两者长度相同、内容不同，甚至真队列的堆地址更低，也不会选错。
+- **🔄 全程动态更新**：空弹、实弹、逆变器翻转、最后单枚、仅两枚的短弹匣、数组搬移、清空、自动重装都会刷新；底部“刷新”会重新核对身份，不会跳回旧蓝图。
+- **🎮 单人 + 多人房主**：自动识别模式，不需填 PID、地址或偏移。多人模式仅支持房主本机；普通客户端本地没有真实隐藏队列，不在支持范围。
+- **🪟 专为游戏设计的 Overlay**：默认显示，`Ctrl+Q` 显隐，按住标题拖动，正文鼠标穿透、不抢游戏焦点；附带可点击的“刷新”按钮。
+- **🪶 原生、轻量、只读**：Win32 + GDI+ + PSAPI，C++17 静态编译，无第三方运行库；稳定阶段每 50 ms 只读几十字节。不注入、不写游戏内存、不改游戏文件、不联网、无自启动。
+- **🧯 不确定就不显示**：权限失败、版本不匹配、装填未完成或归属有歧义时保持等待/搜索，不输出猜测顺序，不崩溃或卡住游戏。
 
-> ⚠️ **只读不等于零风险**：仅支持实测的 Steam x64 `v2.2.0.6`；多人仅房主端有效，普通客户端无真实队列可读。公开对局使用前请确认规则允许，本工具不提供反检测。详见[风险说明](docs/RISKS.md)。
+## 🔐 权限要求
 
----
+**必须以管理员身份运行本工具。**
 
-## 📚 版本与文档
+1. 先退出任何旧版 `BuckshotRadar.exe`。
+2. 在资源管理器中右键 `bin\BuckshotRadar.exe` → **以管理员身份运行** → 在 UAC 对话框选择“是”。
+3. 在终端启动时，也必须使用**以管理员身份运行**的 PowerShell、Windows Terminal 或命令提示符：`Start-Process .\bin\BuckshotRadar.exe -Verb RunAs`。
+4. 如果面板显示“需要管理员”，或日志出现 `OpenProcess(...) denied ... Win32=5`，请退出后按上述方式以管理员身份重新启动，再点击“刷新”。同时确认游戏进程仍在运行。
 
-当前最新：**v1.1.2**（2026-12-27）。v1.1.0 新增单人模式；v1.1.1 将显隐热键从 `Q` 改为 **`Ctrl+Q`**，避免截获游戏里的普通 Q；v1.1.2 修复单人实际队列与蓝图混淆。**不注入游戏、不写游戏内存、不改游戏文件、没有自启动、不联网、不读网络包。**
+程序启动时会检查管理员令牌；**非管理员会弹出提示并退出，不进入读取状态**。因此无需尝试“用普通权限运行”，也不要通过修改完整性标签、降低游戏权限或绕过系统安全策略来规避权限要求。不要把本工具复制到游戏目录运行，也不需要修改游戏。
 
-## 1. 这个版本解决什么
+![最终 v1.1.2 在非管理员启动时的强制权限提示](docs/evidence/v112_admin_gate_required.png)
 
-v1.0.4 只识别多人房主字典的 `sequence_in_shotgun`。单人战斗使用另一套 `ShellSpawner.sequenceArray`，而且“最后一枚”和“本轮只有两枚”时 Godot 会把数组搬到别的堆地址、并留下很多干扰用的二元字符串数组，旧定位器会漏掉或歧义。
+## 🚀 使用说明
 
-v1.1 系列（v1.1.2 为当前发布版）的做法：
-
-- **单人 / 多人自动区分**：全扫时只把地址前带合法 Godot 4.1 `CowData` 头的 `Array[String]` 当作实锤。启动阶段的假 `LB/BL` 噪声 `rc=0`，不再被误判为多人基线。
-- **最后一发不再靠“新出现的单例”猜**：先按 ArrayPrivate 强引用确认**真实活动数组**，再读取它自己的 CowData 逻辑长度头，区分“还剩 1 发”“已打空”或“Godot 搬移换址”。不按长度选数组，也不按地址高低选。
-- **两发及短弹匣**：短数组同样由强引用归属确认；旧地址失效后全扫按 `array_refs>=2` 重新定位缩短后的真实数组，不依赖固定地址或旧值缓存。
-- **装填完成时机**：`ShellSpawner` 先产生蓝本再复制，最后才在加载动画/对话末尾做两次洗牌。程序只在副本稳定后才发布，避免装填过程中显示洗牌前顺序。
-- **清空 / 下一轮**：最后一发后把旧顺序清为“待装填”，只轻量轮询蓝本地址；新一轮替换蓝本后重新全扫并自动显示。
-
-## 2. 直接使用
-
-已编译程序：`bin\BuckshotRadar.exe`（v1.1.2）。运行前先结束旧版 `BuckshotRadar.exe`（尤其是 v1.1.1 及更早版本），只留一个实例。
-
-1. 用 Steam 正常启动游戏。**单人模式**或**多人模式As房主**均可；游戏语言不限（定位依据是内存字符串 `"live"` / `"blank"`，不是界面文字）。
-2. 运行 `bin\BuckshotRadar.exe`。若面板显示“权限不足”，请让程序和游戏处于相同的完整性级别（通常同为普通用户；必要时同为管理员）。不要为了本工具修改游戏或反作弊。
-3. 默认即显示面板。全局 **Ctrl+Q**：显示/隐藏；单独按 Q 不再触发面板。按住顶部标题区域可拖动，正文点击穿透，不抢游戏键盘鼠标焦点。v1.1.0 的单人实战读数界面见 [v1.1.0 单人模式实机截图](docs/evidence/v110_singleplayer_overlay.png)（该历史截图仍显示旧提示 Q；v1.1.1 已改为 Ctrl+Q，读取逻辑未改）。
-4. 等待状态依次是：等待游戏 → 正在定位/等待完整装填 → **实时**（壳形图标按**下一发→最后一发**排列；左侧高亮是当前下一发）→ 弹匣打空后“等待下一轮” → 下一轮装填完成后自动更新。
-5. 底部“刷新”让读取线程丢弃当前缓存并重新全扫；v1.1.2 每次重扫都按下面的 `ArrayPrivate` 强引用计数重新确认对象身份，因此即使真队列地址比蓝图低、甚至长度和蓝图相同，也不会刷新成错误的装填前顺序。不写游戏内存。
-
-日志：`bin\logs\BuckshotRadar.log`。诊断探针：`bin\radar_probe.exe --pid <PID> --seconds 30`（只打印状态，没有窗口）。
-
-### 状态说明
+1. 通过 Steam 正常启动《Buckshot Roulette》。支持 **单人模式**，以及 **多人模式的房主**；游戏界面语言不限。
+2. **以管理员身份运行** `bin\BuckshotRadar.exe`（见上一节）。
+3. 面板默认可见。`Ctrl+Q` 显示/隐藏；单独按 `Q` 不会触发。按住顶部标题区域可拖动面板；正文与弹序卡片不拦截游戏鼠标，底部“刷新”按钮可点击。
+4. 等待状态自动变为 **实时**。弹序从左到右就是下一发到最后一发的击发顺序。
+5. 弹匣打空后面板显示“等待下一轮”；新一轮装填及最终洗牌完成后自动更新，无需重启。
 
 | 状态 | 含义 |
 |---|---|
-| 实时 / 实弹 / 空弹 | 当前显示的是已确认的剩余击发顺序，图标编号 01 为下一发 |
-| 搜索/定位中 | 游戏启动、菜单、装填尚未 finalize；不会展示猜测顺序 |
-| 等待下一轮 | 真队列已消耗/释放，旧值已清空，正在轮询蓝本地址等新一轮 |
-| 需权限 | `OpenProcess` 被系统拒绝，看日志 Win32 错误；程序继续运行不崩溃 |
+| 实时 | 当前显示的是已确认的剩余击发顺序；第 1 发为下一发 |
+| 正在定位弹匣 | 游戏刚启动、仍在菜单或装填/洗牌尚未完成；不显示猜测值 |
+| 等待下一轮 | 上个弹匣已清空或释放，正在等待新一轮装填 |
+| 等待游戏 | 尚未找到 `Buckshot Roulette.exe`；启动游戏后自动附加 |
+| 需要管理员 | 读取权限被拒绝；必须退出后以管理员身份重新启动 |
 
-## 3. 单人模式定位原理（v1.1.0 新）
+**日志**：`bin\logs\BuckshotRadar.log`（程序旁）。
 
-### 3.1 实际字段
+**只读探针**（同样需要管理员权限的终端）：`bin\radar_probe.exe --pid <PID> --seconds 30`。
 
-实机核对与游戏逻辑表：
+## 🎯 支持范围
 
-- `ShellSpawner.tempSequence`：按“先所有 live、再所有 blank”生成的蓝本；若本轮 `shufflingArray=true` 会先洗一次。
-- `ShellSpawner.sequenceArray`：从蓝本复制；进入牌桌前的最后一步若本轮 `insertingInRandomOrder=true` 会**原地洗两次**。之后击发、倒酒、逆变器都改这个数组。
-- `ShellEjectManager.EjectShell`、`ShotgunShooting` 等读取 `sequenceArray[0]` 后调用 `sequenceArray.remove_at(0)`；`ItemInteraction` 的逆变器把 `sequenceArray[0]` 从 live↔blank。
+| 环境 | 支持情况 |
+|---|---|
+| Steam x64《Buckshot Roulette》`v2.2.0.6` / Godot `4.1.1` | ✅ 已实测 |
+| 单人模式本地 `ShellSpawner.sequenceArray` | ✅ 支持，最终队列就绪后显示 |
+| 多人模式 **房主** 的 `sequence_in_shotgun` | ✅ 支持 |
+| 多人模式普通客户端 | ❌ 不支持：客户端公开字典不含真实随机顺序，本工具不读网络包、不破协议 |
+| 其他游戏版本、其他平台（如 itch.io / Linux / 32 位） | ❌ 未支持；Godot 更新可能改变结构 |
+| 除 `"live"`（实弹）与 `"blank"`（空弹）外的其他弹种 | ❌ 未观察到也未支持；遇到未知字符串不会猜测 |
 
-脚本依据来自只读解包的游戏脚本（Godot 4.1.1 PCK 的 `.gd` 为 tokenized 格式；此处只读研究，不向游戏注入/写内存，研究文件不随工具分发）。
+**只读不等于零风险。** 本工具打开游戏句柄并读取私有内存，公开对局使用前请确认规则允许；不提供反检测。详见 [docs/RISKS.md](docs/RISKS.md)。
 
-### 3.2 内存签名
+## 🧠 实现原理
 
-Godot 4.1 x64：
+- **外部只读**：用 Toolhelp32 找到 Steam 版进程，只请求 `PROCESS_VM_READ` 等只读权限，通过 `VirtualQueryEx` / `ReadProcessMemory` 读取已提交的私有可读区；不注入 DLL、不建远程线程、不写内存、不联网。
+- **定位真实数组**：Godot 4.1 的 `Array[String]` 元素是 24 字节 `Variant`，字符串元素指向 UTF-32LE 的 `"live"` / `"blank"` 数据。程序只接收带合法 `CowData` 头（引用计数、逻辑长度）的向量，并按逻辑长度读取，避免被残留内存干扰。
+- **区分真队列与蓝图（v1.1.2 修复）**：确认候选 `Array` 的 `ArrayPrivate` 包装，并统计指向同一包装的有效强引用。稳定后 `tempSequence` 蓝图只有 `array_refs=1`；真正被击发消费的 `sequenceArray` 同时被 `seq` 别名引用，实测 `array_refs=2`。**恰好一个候选项为 2 时才认定为真队列**；长度、内容或地址高低都不参与身份判断。
+- **等待最终洗牌**：装填动画期间蓝图与副本可能相同或仍在变化；程序等待最终洗牌完成并稳定后再发布顺序。
+- **动态生命周期**：稳定跟踪时读取真队列头与内容，任何内容变化立即更新；旧向量头失效时，若原长度大于 1，会把它当作 Godot 搬移，重新扫描并按所有权找回缩短后的数组；若原长度是最后的 1 枚，则清空显示并等待蓝图地址被新一轮替换，再全扫重新定位。
+- **地址不写死**：每次装填、搬移、刷新都会重新扫描；日志里的十六进制地址只是观测证据，不在程序常量中。
 
-```
-UTF-32LE String 数据: "live\\0" / "blank\\0"；字符串头前 8 字节可见长度
-Variant: 24 字节；低 u32 = 4 (STRING)；+8 = String 数据地址
-Vector<Variant> 数据前 8 字节: [u32 CowData refcount][u32 logical_size]
-Array 数据: sequenceArray 的 _ptr 指向这些 Variant，长度随 remove_at 减小
-```
+## 🧪 实机验证
 
-实测一轮 3 发时稳定状态只有**两个合法的 backed 数组**：
-`tempSequence` 的 `LBB`（蓝本，原址不动）与 `sequenceArray` 的 `BLB`（真队列）。两者都是合法的 `Array[String]`，**仅看内容和 CowData 头无法知道谁是游戏正在消耗的队列**。
+证据来自最终 v1.1.2 原生只读引擎的真实运行，完整步骤、日志摘录与限制见 [docs/VERIFICATION.md](docs/VERIFICATION.md)。
 
-### 3.3 选择规则（单人）
-
-1. 全内存扫描（同 v1.0.4 的 MEM_PRIVATE + UTF-32 字符串指针校验 + 24字节 Variant）。对每个连续合法 Variant run，额外读 `address-8` 的 CowData 头：`rc>0 && rc<1e8 && 1<=logical<=32` 才 `backed=true`；**按 logical 长度截断 stale tail**。旧噪声 `LB/BL` 的 rc=0/size 不匹配，全部排除。随后第二遍只读扫描指向这些 backed vector 的指针，并校验其包装对象 `ArrayPrivate`。本机 1.5–1.8 GB 场景实测两遍合计约 **1.7–1.8 s**（8 线程、只读；进入稳定跟踪后不再全扫）。
-2. 合法 backed 数：
-   - **0**：菜单/启动/页切换中 → 搜索，不发布旧快照；
-   - **1**：只有蓝本，没有有效的已消耗队列 → 搜索/待装填；
-   - **2**：蓝本 + 真队列 → 选择真队列；
-   - **≥3**：交由原多人 `sequence_in_shotgun`/公开副本算法，保持 v1.0.4 行为。
-3. **v1.1.2 的身份判定——对象被谁拥有，而不是长度或地址**：
-   - Godot 4.1.1 `Array` 里只有一个 `ArrayPrivate* _p`；给数组赋值（`seq = sequenceArray`）是浅拷贝，只把同一个 `ArrayPrivate` 的强引用计数加一。它和 `Vector` 内部的 CowData 写时复制计数是两个不同的计数。
-   - `SpawnShells` 结束后，蓝本 `tempSequence` 只有成员变量一个强引用（实测 `ArrayPrivate.refcount = 1`）；真实队列 `sequenceArray` 同时还被 `ShellSpawner.seq` 引用（实测 `refcount = 2`，之后数组收缩/搬迁时始终为 2）。
-   - 只读全扫在候选 vector 的地址范围里查指向元素的指针。命中 `hit` 后检查 `base = hit - 16`：`base+0` 低 32 位强引用计数为正；`base+16 == hit`；`base+24 == 0`（`read_only == nullptr`）；`base+32` 低 32 位 `typed.type == 4`（`Variant::STRING`）。重复命中取最大活引用计数。
-   - 单人模式只在**恰好一个** backed 数组的 `array_refs >= 2` 时选它。另一个计数为 1 的数组是蓝本；两者长度谁大谁小、谁在堆的高低地址、内容是否相等都不参与选择。没有证据或出现两个 `refs>=2` 的歧义时返回空，只显示搜索并继续观察，绝不退回地址猜测。
-   - 这直接修复了旧版的竞态：旧版同长度按“地址较高者”选，跨轮回收到不同堆块后会把较高地址的蓝本当成真队列；按长度选在搬移后也只是碰巧对，不能解释身份。现在刷新/重装都重新按强引用计数选。
-4. **等待洗牌结束**：初始两份内容相同；发现两者相同则至少等待 6 s（覆盖动画+对话），发现内容不同（最终洗牌已发生）则再稳定 450 ms 后发布 `Ready`。期间只显示定位中，不显示蓝本或洗牌中顺序。
-5. **每 50 ms 轻量读**：读真队列头的 `logical_size` 与元素。内容改变（逆变器/原地洗牌）立即更新。旧头消失：
-   - 若旧序列长度 >1 → 是 CowData realloc 搬家，**不是空弹**：清旧显示为搜索，立即全扫，按 `array_refs>=2` 重新找到缩短后的真队列再发布；
-   - 若旧序列长度 ==1 或头仍合法但逻辑长度0 → 真队列释放/清空：发布 `Empty`，清空弹序；只轮询仍在的蓝本地址（header-aware）等新轮次。
-6. **新一轮**：蓝本被替换/头失效 → 触发全扫，识别新的两个 backed 数组并重新等待 finalize。
-
-因为扫描每轮都重新寻找**当前存活的 CowData 数组并核对 ArrayPrivate 所有权**，没有模块基址、静态偏移、硬编码堆地址；ASLR/重启/allocator 搬移、两数组同长或地址反转都不依赖。观测到的地址只写在测试证据日志里，不在程序常量中。
-
-## 4. 实机验证摘要
-
-### v1.1.2 修复实测（2026-12-27 晚）
-
-下面的地址/计数来自最终版原生探针的真实 stdout 与 GUI 的只读日志：`docs/evidence/v112_probe_trace.txt`（开火前探针）和 `docs/evidence/v112_live_log.txt`（GUI 刷新/搬移/重装）。全部是观测值，不是程序常数。
-
-| 时刻/动作 | 实际观测 | 当时的蓝图 | 结论 |
+| 阶段 | 真队列（强引用归属） | 蓝图（未消费） | 验证结果 |
 |---|---|---|---|
-| 22:56 开火前初测，已装填完 | 真队列 `0x1FF50D021A0` `BLB`，`array_refs=2`，`array_private=0x1FF11C525E0` | `LBB`，`refs=1` | 按所有权选真队列，探针 `Ready BLB` |
-| 23:03:40 实际点击“刷新” | 23:03:45 重扫后仍是 `LB @0x1FF7FC26FC0 refs=2`，全扫 `1.711512 s` | `LBB refs=1` | 手工刷新不再跳到蓝图 |
-| 之后向庄家打一枪实弹 | 真队列搬到**更低的地址** `0x1FF4B70F7B0`，单枚 `B refs=2` | 蓝本仍为 `LBB refs=1` | 搬家后仍按所有权选队列；打空后清显并轮询蓝本 |
-| 自动下一批装填完成 23:04:29 | 真队列 `0x1FF50CFCD40` **`BLLLB` `refs=2`**，`array_private=0x1FF0DDBDBE0` | 新蓝图 `0x1FF50D00940` **`LLLBB` `refs=1`** | **两者同长，真队列地址反而更低**；旧“同长取高地址”会误报装填前蓝图，v1.1.2 选对实际 `BLLLB` |
-| 新批次向自己打第一枪空弹 | 跟踪到 `0x1FF50CFCD40: BLLLB -> LLLB; next=live` | 蓝本保持 `LLLBB` | 与 `BLLLB` 首枚 B 被消耗一致；说明该局初显的是真实顺序 |
+| 初始装填 | `BLB`，`array_refs=2` | `LBB`，`array_refs=1` | 探针实时输出 `BLB` |
+| 空弹 → 搬迁 | `LB`，`array_refs=2` | `LBB` | 自动更新，未误认蓝图 |
+| 手工刷新 | 全扫后仍选 `LB`（`refs=2`） | `LBB` | 刷新不跳回蓝图 |
+| 实弹 → 最后单枚 | 搬迁到更低地址的 `B`，`refs=2` | `LBB` | 最后一枚识别正确；打空后清空等待 |
+| 自动重装后的关键反例 | `BLLLB @ 0x1FF50CFCD40`，`refs=2` | `LLLBB @ 0x1FF50D00940`，`refs=1` | **同长度、真队列地址更低**，仍选对真队列 |
+| 对真实队列打首枚空弹 | `BLLLB → LLLB`，下一发实弹 | 蓝图保持 `LLLBB` | 面板显示剩余 `LLLB`（即仓库主图） |
 
-这次的自动重装复现了用户反馈的关键条件：同一批中蓝本 `LLLBB` 在较高地址 `0x1FF50D00940`，真实剩余队列 `BLLLB` 在较低地址 `0x1FF50CFCD40`（同长度且地址顺序反转），修复版仍唯一选中后者；随后真实空弹让它变为 `LLLB`。旧实现同长时取较高地址，必然在这轮显示 `LLLBB`（甚至刷新也重复选错），这就是根因。
+单元测试覆盖低地址真实队列、同长度不同内容、旧包装残留、错误 typed、无包装与双 `refs=2` 歧义；运行 `bin\sequence_tests.exe` 全部通过。**边界**：未做长期多局随机统计、帧率示波器级测量或逐一实机覆盖所有道具/随机分支，不能宣称“所有场景 100% 已实机验收”。
 
-历史 v1.1.0 验证（旧实现，仅保留作回归记录）：曾观察到真实 `BLB→LB→B→空（自动重装 BBLLL→BLLL）`；证据 `docs/evidence/v110_native_round1.txt`、`v110_native_reload.txt`、`v110_singleplayer_overlay.png`。v1.1.1 的 Ctrl+Q 实测记录保留在 `docs/VERIFICATION.md`。这些历史结果不代替上面的 v1.1.2 身份修复验收。
+## 🛠️ 编译
 
-**验证边界（如实说明）**：v1.1.2 新增了对象归属合成断言（真实队列在低地址、长度相同、已有残留包装、无包装歧义、错误 typed、双 refs=2 歧义），全部单元测试通过；真实机完成初次选数组→空弹搬迁→实弹搬迁→最后单枚→清空→自动重装→同长低地址选对→下一枪增量更新。没有人工长时间多局统计、没有帧率示波器级测量，也未逐一实机覆盖逆变器/所有随机分支；这些依靠同一个强引用身份规则、CowData 逻辑长度与合成测试保证。不能表述为“所有场景 100% 已实机验收”。
+**工具链**：Windows 10/11 x64；MinGW-w64 GCC/G++ 16.1.0（实测）；CMake ≥ 3.20（可选）；纯 Win32 + GDI+ + PSAPI，静态链接。
 
-## 5. 编译
-
-工具链（本机实测）：Windows 11 x64、MinGW-w64 GCC/G++ 16.1.0、CMake ≥3.20（可选）；C++17，纯 Win32 + GDI+ + PSAPI，静态链接 GCC/libstdc++，运行时无第三方 DLL。
-
-在项目根目录 PowerShell：
+在项目根目录的 PowerShell 中：
 
 ```powershell
-# 方式 A：已实测的 g++ 直接构建
+# 编译主程序、探针和测试
+New-Item -ItemType Directory -Force build | Out-Null
 g++ -std=c++17 -O2 -DUNICODE -D_UNICODE -DNOMINMAX -DWIN32_LEAN_AND_MEAN -Isrc `
   src\main.cpp src\radar_engine.cpp src\overlay.cpp src\sequence.cpp src\process_memory.cpp src\log.cpp `
   -o build\BuckshotRadar.exe -mwindows -municode -static -static-libgcc -static-libstdc++ -lgdiplus -lpsapi -pthread
-# 单元测试（无需游戏）
-g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Isrc tests\sequence_tests.cpp src\sequence.cpp -o build\sequence_tests.exe
-.\build\sequence_tests.exe                 # sequence_tests: all checks passed
-# 可选 CLI 探针（控制台）
 g++ -std=c++17 -O2 -DUNICODE -D_UNICODE -DNOMINMAX -DWIN32_LEAN_AND_MEAN -Isrc `
   tools\radar_probe.cpp src\radar_engine.cpp src\sequence.cpp src\process_memory.cpp src\log.cpp `
   -o build\radar_probe.exe -static -lpsapi -pthread
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Isrc tests\sequence_tests.cpp src\sequence.cpp -o build\sequence_tests.exe
+
+# 单元测试
+.\build\sequence_tests.exe
+
+# 可选：CMake 构建
+cmake -S . -B build-cmake -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
+cmake --build build-cmake
+ctest --test-dir build-cmake --output-on-failure
 ```
 
-CMake：`cmake -S . -B build-cmake -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release && cmake --build build-cmake && ctest --test-dir build-cmake --output-on-failure`。若 PATH 没有 g++/cmake，先把 MinGW-w64 `bin` 加入 PATH。部分受 DSH 沙箱启动的终端产生的 exe 带低完整性，无法 `OpenProcess` 到正常用户启动的游戏；从普通资源管理器启动，或仅对测试 exe `icacls <exe> /setintegritylevel Medium`。发布版不含开机启动脚本/计划任务/注册表项。
+编译后按需将 `build\*.exe` 放入 `bin\`。主程序与读取探针必须在管理员权限下运行；纯逻辑单元测试只用于开发验证，不访问游戏进程。发布包**不包含**开机启动脚本、计划任务、服务或注册表项。
 
-## 6. 工程结构
+## 📁 工程结构
 
 ```
 BuckshotRadar-v1.1.2/
-  README.md, CHANGELOG.md
-  CMakeLists.txt
-  bin/BuckshotRadar.exe, radar_probe.exe, logs/
-  src/
-    main.cpp             Win32 消息循环、全局 Ctrl+Q、默认可见、50 ms UI 定时
-    overlay.cpp/.hpp     GDI+ 分层窗口、弹形图标、拖动、刷新按钮
-    radar_engine.cpp/.hpp 后台读线程：多人状态机 + v1.1 单人 CowData 状态机
-    sequence.cpp/.hpp    并行全扫、Variant/String 解码、CowData 头、ArrayPrivate 强引用归属/单人选择
-    process_memory.cpp/.hpp  Toolhelp PID、OpenProcess(只读)、VirtualQueryEx、ReadProcessMemory
-    log.cpp/.hpp
-  tools/radar_probe.cpp  只读 CLI 探针
-  tests/sequence_tests.cpp 合成 MemorySource 单测
-  docs/RISKS.md, docs/VERIFICATION.md, docs/evidence/…
+├─ bin/                        预编译程序：BuckshotRadar.exe、radar_probe.exe、sequence_tests.exe
+├─ src/
+│  ├─ main.cpp                 Win32 入口、管理员检查、Ctrl+Q、UI 定时器
+│  ├─ overlay.cpp/.hpp         GDI+ 分层透明窗口、弹形卡片、拖动、刷新按钮
+│  ├─ radar_engine.cpp/.hpp    后台读取线程与单人/多人状态机
+│  ├─ sequence.cpp/.hpp        并行内存扫描、Variant/CowData/ArrayPrivate 解析
+│  ├─ process_memory.cpp/.hpp  找到进程、只读打开、内存读取
+│  └─ log.cpp/.hpp             线程安全滚动日志
+├─ tools/radar_probe.cpp       只读命令行探针
+├─ tests/sequence_tests.cpp    合成内存源回归测试
+├─ docs/
+│  ├─ VERIFICATION.md          实机验证、证据与边界
+│  ├─ RISKS.md                 权限要求、合规与排障
+│  ├─ PROMOTION.md             项目介绍与发布文案
+│  └─ evidence/                截图与原始日志摘录
+├─ CMakeLists.txt
+├─ SHA256SUMS.txt
+├─ CHANGELOG.md
+└─ README.md
 ```
 
-## 7. 风险与不能做的事（请读完）
+## ⚠️ 风险与使用边界
 
-- **只读外部工具**，使用 `OpenProcess(PROCESS_QUERY_INFORMATION|PROCESS_QUERY_LIMITED_INFORMATION|PROCESS_VM_READ|SYNCHRONIZE)`、`VirtualQueryEx`、`ReadProcessMemory`。没有 DLL 注入/远程线程/API Hook/驱动/写进程内存。公开房主模式的内存读取本身是读取游戏进程内部真值，属于自动化/辅助工具，可能违反 Steam/游戏的反作弊、公平竞技或服务条款；用于公开联机可能被检测、封禁。请仅在允许的离线/私密测试环境使用，不要用于破坏其他玩家公平性或规避第三方反作弊。
-- **多人普通客户端仍不支持**：房主发送给客户端的公开字典 `dict_send` 明确 `erase("sequence_in_shotgun")`，客户端本地没有真实洗牌顺序。v1.1.0 没有网络抓包、协议修改或注入，因此无法、也不声称从普通客户端显示真值。单人模式是本地 `ShellSpawner`，与联机客户端问题不同。
-- **单人兼容性仅针对本机 Steam `v2.2.0.6` / Godot 4.1.1**。游戏更新会改变字段布局或脚本；若头或结构校验失败，程序保持搜索/等待并写日志，不把未知值当实弹/空弹，不崩溃游戏。
-- **版本/布局强绑定**：单人身份判定依据 Godot 4.1.1 `ArrayPrivate` 的引用计数布局（+0 强引用、+16 CowData 指针、+24 read_only、+32 typed type）。若游戏更新改变布局，包装校验失败时程序保持“搜索/等待”，不会退回按地址猜，也不会把蓝图当弹序；需要针对新版本重新逆向验证。已验证的只有本机 Steam v2.2.0.6。
-- 帧率未做仪表级测试；全扫只在定位/搬移/新一轮/手动刷新时发生（实测约 1.7–1.8 s 多线程两遍只读，1.5–1.8 GB），稳定跟踪是每 50 ms 读几十字节。若机器负载敏感建议不长时间挂着搜索状态。
-- 全局 `Ctrl+Q` 是 Windows 热键，会拦截游戏内同名组合键，不改游戏键位；单独 Q 不再被工具拦截，也不再切换面板。面板置顶可能被独占全屏游戏覆盖；用无边框/窗口化或把面板置顶显示。同一账户/权限是 OpenProcess 前提，若返回 Win32=5 看日志说明对齐权限，不要尝试绕过系统。
-- 因 DRM/反作弊/完整性检查而使用本工具的风险由使用者承担；若游戏或服务器禁止，优先选择官方练习/离线模式或不用。没有提供隐身、反检测、内核绕过等规避功能。
+- **管理员权限是硬性要求**：本工具只读打开游戏进程，但仍需遵循 Windows 权限与 UAC；不要尝试绕过权限控制。
+- **游戏条款与公平性**：这是读取隐藏信息的辅助工具，不是官方功能。在公开多人对局中使用可能违反 Steam/游戏条款、赛事规则或当地法律，并可能被检测、踢出或封禁。仅在你有权使用辅助的离线/私人环境使用，本工具不提供反检测或隐身。
+- **版本敏感**：仅针对实测的 Steam x64 `v2.2.0.6`。游戏更新后结构可能变化；定位失败时程序只显示搜索并写日志，需要重新验证。
+- **普通联机客户端不可用**：不要用于在线客户端窃取/推断其他玩家本机数据；工具不解析网络流量。
+- **性能边界**：全扫只在定位、搬移、重载或手工刷新时发生（实测约 1.7–1.8 秒，多线程两遍只读），稳定跟踪很轻，但不等同于经过专业仪表测量的“零帧率影响”。
+- **无自启动**：不会随游戏或 Windows 自动启动，每次由你手动以管理员身份运行；全局 `Ctrl+Q` 在游戏有焦点时同样生效，属于预期热键行为。
+
+完整合规、故障排查与替代思路见 [docs/RISKS.md](docs/RISKS.md)；功能迭代见 [CHANGELOG.md](CHANGELOG.md)。

@@ -188,7 +188,7 @@ void RadarEngine::run() {
                     if (err == ERROR_ACCESS_DENIED) {
                         publish(FeedStatus::Denied, {}, 0, "OpenProcess denied, Win32=" + std::to_string(err));
                         throttled(2, "OpenProcess(PID " + std::to_string(pid) + ") denied: " + error_text(err) +
-                                         ". Run the tool at the same integrity level as the game (Administrator if needed).");
+                                         ". Administrator privileges are required. Close this instance, right-click BuckshotRadar.exe and choose 'Run as administrator'.");
                     } else {
                         publish(FeedStatus::WaitingForGame, {}, 0, "OpenProcess failed, Win32=" + std::to_string(err));
                         throttled(3, "OpenProcess(PID " + std::to_string(pid) + ") failed: " + error_text(err));
@@ -199,7 +199,7 @@ void RadarEngine::run() {
                 const std::string exe_utf8 = wide_to_utf8(process.image_path());
                 std::string line = "Attached read-only to PID " + std::to_string(pid) + " | image=" +
                                    (exe_utf8.empty() ? "<unknown>" : exe_utf8);
-                if (priv_err == ERROR_NOT_ALL_ASSIGNED) line += " | SeDebugPrivilege not assigned (same-user access may still work)";
+                if (priv_err == ERROR_NOT_ALL_ASSIGNED) line += " | SeDebugPrivilege not assigned; Administrator context is still required by policy";
                 else if (priv_err != 0) line += " | SeDebugPrivilege failed Win32=" + std::to_string(priv_err);
                 else line += " | SeDebugPrivilege enabled";
                 BR_INFO(line);
