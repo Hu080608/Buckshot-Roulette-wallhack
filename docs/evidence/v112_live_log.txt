@@ -1,0 +1,15 @@
+2026-12-27 22:59:44.941 [INFO] Buckshot Radar v1.1.2 starting. Native x64 read-only overlay; target Steam v2.2.0.6 single-player and multiplayer host.
+2026-12-27 22:59:44.980 [INFO] Global hotkey registered: Ctrl+Q toggles the click-through overlay. Visible by default.
+2026-12-27 22:59:44.995 [INFO] Attached read-only to PID 12408 | image=D:\steam\steamapps\common\Buckshot Roulette\Buckshot Roulette_windows\Buckshot Roulette.exe | SeDebugPrivilege not assigned (same-user access may still work)
+2026-12-27 22:59:49.597 [INFO] Single-player ShellSpawner.sequenceArray tracking 0x1FF7FC26FC0 cow_rc=1 array_refs=2 array_private=0x1FF11C525E0 size=2 pattern=LB | blueprint 0x1FF50CFCD40 pattern=LBB array_refs=1 scan_s=1.804282
+2026-12-27 23:03:40.685 [INFO] Manual refresh button clicked; request queued for the reader worker.
+2026-12-27 23:03:40.735 [INFO] Manual refresh button consumed by UI; asking reader for a fresh full scan.
+2026-12-27 23:03:40.750 [INFO] Manual refresh accepted; starting a fresh full scan now.
+2026-12-27 23:03:45.077 [INFO] Single-player ShellSpawner.sequenceArray tracking 0x1FF7FC26FC0 cow_rc=1 array_refs=2 array_private=0x1FF11C525E0 size=2 pattern=LB | blueprint 0x1FF50CFCD40 pattern=LBB array_refs=1 scan_s=1.711512
+2026-12-27 23:04:07.735 [INFO] Single-player backing vector relocated after consuming live; old address 0x1FF7FC26FC0 no longer has a live CowData header. Rescanning.
+2026-12-27 23:04:12.184 [INFO] Single-player ShellSpawner.sequenceArray tracking 0x1FF4B70F7B0 cow_rc=1 array_refs=2 array_private=0x1FF11C525E0 size=1 pattern=B | blueprint 0x1FF50CFCD40 pattern=LBB array_refs=1 scan_s=1.766433
+2026-12-27 23:04:18.571 [INFO] Single-player queue consumed/released at 0x1FF4B70F7B0 (last order=B); clearing display and watching blueprint.
+2026-12-27 23:04:18.571 [INFO] Single-player idle watch: polling ShellSpawner blueprint by address; a new load replaces it.
+2026-12-27 23:04:20.240 [INFO] Single-player ShellSpawner array changed; rescanning for newly loaded shells.
+2026-12-27 23:04:29.963 [INFO] Single-player ShellSpawner.sequenceArray tracking 0x1FF50CFCD40 cow_rc=1 array_refs=2 array_private=0x1FF0DDBDBE0 size=5 pattern=BLLLB | blueprint 0x1FF50D00940 pattern=LLLBB array_refs=1 scan_s=1.722741
+2026-12-27 23:05:05.852 [INFO] Single-player sequence changed at 0x1FF50CFCD40: BLLLB -> LLLB; next=live

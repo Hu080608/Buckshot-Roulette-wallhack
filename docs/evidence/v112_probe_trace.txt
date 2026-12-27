@@ -1,0 +1,10 @@
+[native probe stdout]
+rev=1 status=searching pid=12408 addr=0x0 pattern= detail=single-player queue found; waiting for loading animation and final shuffle
+rev=2 status=ready pid=12408 addr=0x1FF50D021A0 pattern=BLB detail=single-player ShellSpawner.sequenceArray; BLB
+rev=3 status=searching pid=12408 addr=0x0 pattern= detail=single-player queue relocated; rescanning
+rev=4 status=searching pid=12408 addr=0x0 pattern= detail=single-player queue found; waiting for loading animation and final shuffle
+rev=5 status=ready pid=12408 addr=0x1FF7FC26FC0 pattern=LB detail=single-player ShellSpawner.sequenceArray; LB
+
+[GUI log before first shot]
+2026-12-27 22:56:07.710 [INFO] Single-player ShellSpawner.sequenceArray tracking 0x1FF50D021A0 cow_rc=1 array_refs=2 array_private=0x1FF11C525E0 size=3 pattern=BLB | blueprint 0x1FF50CFCD40 pattern=LBB array_refs=1 scan_s=1.698015
+2026-12-27 22:56:38.821 [INFO] Single-player ShellSpawner.sequenceArray tracking 0x1FF50D021A0 cow_rc=1 array_refs=2 array_private=0x1FF11C525E0 size=3 pattern=BLB | blueprint 0x1FF50CFCD40 pattern=LBB array_refs=1 scan_s=1.732980

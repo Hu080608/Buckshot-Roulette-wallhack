@@ -1,0 +1,11 @@
+# Local compiler output / diagnostic logs
+/build/
+/bin/logs/
+*.log
+*.tmp
+
+# Local packaging / editor metadata
+/.vs/
+/.vscode/
+*.user
+*.suo

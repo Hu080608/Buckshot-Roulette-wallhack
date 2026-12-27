@@ -1,0 +1,9 @@
+﻿2026-12-27 21:36:35.809 [INFO] Single-player ShellSpawner.sequenceArray tracking 0x1244E42A1E0 rc=1 size=3 pattern=BLB | blueprint 0x1244E426FE0 pattern=LBB
+2026-12-27 21:37:20.425 [INFO] Single-player ShellSpawner.sequenceArray tracking 0x12466F11080 rc=1 size=2 pattern=LB | blueprint 0x1244E426FE0 pattern=LBB
+2026-12-27 21:37:54.749 [INFO] Single-player ShellSpawner.sequenceArray tracking 0x1240E41A940 rc=1 size=1 pattern=B | blueprint 0x1244E426FE0 pattern=LBB
+2026-12-27 21:38:02.970 [INFO] Single-player queue consumed/released at 0x1240E41A940 (last order=B); clearing display and watching blueprint.
+2026-12-27 21:38:04.641 [INFO] Single-player ShellSpawner array changed; rescanning for newly loaded shells.
+2026-12-27 21:38:12.606 [INFO] Single-player ShellSpawner.sequenceArray tracking 0x1244E42A5A0 rc=1 size=5 pattern=BBLLL | blueprint 0x1244E427580 pattern=LLLBB
+2026-12-27 21:39:00.837 [INFO] Single-player ShellSpawner.sequenceArray tracking 0x1244E42A5A0 rc=1 size=5 pattern=BBLLL | blueprint 0x1244E427580 pattern=LLLBB
+2026-12-27 21:40:37.186 [INFO] Single-player ShellSpawner.sequenceArray tracking 0x1244E42A5A0 rc=1 size=4 pattern=BLLL | blueprint 0x1244E427580 pattern=LLLBB
+2026-12-27 21:42:13.956 [INFO] Single-player ShellSpawner.sequenceArray tracking 0x1244E42A5A0 rc=1 size=4 pattern=BLLL | blueprint 0x1244E427580 pattern=LLLBB

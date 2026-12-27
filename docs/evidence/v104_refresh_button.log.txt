@@ -1,0 +1,12 @@
+﻿2026-12-25 23:28:15.619 [INFO] Global hotkey registered: Q toggles the click-through overlay. Visible by default.
+2026-12-25 23:28:15.620 [INFO] UI refresh timer started; id=31145 intervalMs=50
+2026-12-25 23:28:15.639 [INFO] Overlay visible on startup; press Q to hide or show it.
+2026-12-25 23:30:40.991 [INFO] Manual refresh button clicked; request queued for the reader worker.
+2026-12-25 23:30:40.994 [INFO] Manual refresh button consumed by UI; asking reader for a fresh full scan.
+2026-12-25 23:30:41.009 [INFO] Manual refresh accepted; starting a fresh full scan now.
+2026-12-25 23:31:42.531 [INFO] Manual refresh button clicked; request queued for the reader worker.
+2026-12-25 23:31:42.560 [INFO] Manual refresh button consumed by UI; asking reader for a fresh full scan.
+2026-12-25 23:31:42.575 [INFO] Manual refresh accepted; starting a fresh full scan now.
+2026-12-25 23:31:43.931 [INFO] Manual refresh button clicked; request queued for the reader worker.
+2026-12-25 23:31:43.932 [INFO] Manual refresh button consumed by UI; asking reader for a fresh full scan.
+2026-12-25 23:31:43.947 [INFO] Manual refresh accepted; starting a fresh full scan now.

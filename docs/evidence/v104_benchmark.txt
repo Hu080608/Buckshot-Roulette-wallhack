@@ -1,0 +1,3 @@
+﻿v1.0.4 synthetic scan core benchmark
+synthetic_bytes=1610612736 chunks=384 threads_cap=8 seconds=0.262 bandwidth_GiB_per_s=5.72 failed=0
+Note: benchmark of the scan core on a synthetic contiguous buffer; not a ReadProcessMemory latency or FPS measurement.
