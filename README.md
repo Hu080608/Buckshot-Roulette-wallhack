@@ -12,11 +12,11 @@ Steam 版《恶魔轮盘》（Buckshot Roulette）的 **C++17 原生、只读外
 
 [⬇️ 下载最新版](../../releases/latest) · [🚀 快速上手](#2-直接使用) · [🧠 技术原理](#3-单人模式定位原理v110-新) · [🧪 实机验证](docs/VERIFICATION.md) · [⚠️ 使用边界](docs/RISKS.md)
 
-![Buckshot Radar 覆盖在真实游戏画面上的弹序面板](docs/evidence/v111_ctrlq_overlay.png)
+![Buckshot Radar 实机单人模式弹序面板：剩余四发，实弹、实弹、实弹、空弹](docs/evidence/v112_live_overlay.png)
 
 > **它是什么？** 一个不抢焦点的透明置顶面板：实时把这一轮真实的击发顺序画出来，下一发、剩余每一发和弹匣余量一眼可见。按一次 `Ctrl+Q` 隐藏，再按一次恢复；按住标题拖动到顺眼的位置即可。
 >
-> *截图来自实机单人模式历史版本 v1.1.1；v1.1.2 保留同一界面并修复读取身份。读取结果与实际开火逐发对照，证据见[验证记录](docs/VERIFICATION.md)。*
+> *图为 v1.1.2 实机单人模式：识别并消耗首枚空弹后，面板自动刷新为剩余四发 `LLLB`（实弹、实弹、实弹、空弹）。读取结果与实际开火逐发对照，证据见[验证记录](docs/VERIFICATION.md)。*
 
 ### ✨ 为什么值得用？
 
@@ -137,7 +137,7 @@ Array 数据: sequenceArray 的 _ptr 指向这些 Variant，长度随 remove_at 
 
 这次的自动重装复现了用户反馈的关键条件：同一批中蓝本 `LLLBB` 在较高地址 `0x1FF50D00940`，真实剩余队列 `BLLLB` 在较低地址 `0x1FF50CFCD40`（同长度且地址顺序反转），修复版仍唯一选中后者；随后真实空弹让它变为 `LLLB`。旧实现同长时取较高地址，必然在这轮显示 `LLLBB`（甚至刷新也重复选错），这就是根因。
 
-历史 v1.1.0 验证（旧实现，仅保留作回归记录）：曾观察到真实 `BLB→LB→B→空（自动重装 BBLLL→BLLL）`；证据 `docs/evidence/v110_native_round1.txt`、`v110_native_reload.txt`、`v110_singleplayer_overlay.png`。v1.1.1 的 Ctrl+Q 实测见 `docs/evidence/v111_ctrlq_overlay.png` 和 `docs/VERIFICATION.md`。这些历史结果不代替上面的 v1.1.2 身份修复验收。
+历史 v1.1.0 验证（旧实现，仅保留作回归记录）：曾观察到真实 `BLB→LB→B→空（自动重装 BBLLL→BLLL）`；证据 `docs/evidence/v110_native_round1.txt`、`v110_native_reload.txt`、`v110_singleplayer_overlay.png`。v1.1.1 的 Ctrl+Q 实测记录保留在 `docs/VERIFICATION.md`。这些历史结果不代替上面的 v1.1.2 身份修复验收。
 
 **验证边界（如实说明）**：v1.1.2 新增了对象归属合成断言（真实队列在低地址、长度相同、已有残留包装、无包装歧义、错误 typed、双 refs=2 歧义），全部单元测试通过；真实机完成初次选数组→空弹搬迁→实弹搬迁→最后单枚→清空→自动重装→同长低地址选对→下一枪增量更新。没有人工长时间多局统计、没有帧率示波器级测量，也未逐一实机覆盖逆变器/所有随机分支；这些依靠同一个强引用身份规则、CowData 逻辑长度与合成测试保证。不能表述为“所有场景 100% 已实机验收”。
 
